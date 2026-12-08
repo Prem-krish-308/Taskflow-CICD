@@ -1,0 +1,2 @@
+kubernetes_version = "REPLACE_SUPPORTED_EKS_VERSION"
+admin_cidrs = ["REPLACE_ADMIN_PUBLIC_IP/32"]

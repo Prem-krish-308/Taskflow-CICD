@@ -1,0 +1,13 @@
+services:
+  task-service:
+    build: ./src/task-service
+  analytics-service:
+    build: ./src/analytics-service
+    environment:
+      TASK_SERVICE_URL: http://task-service:5001
+  frontend:
+    build: ./src/frontend
+    environment:
+      TASK_SERVICE_URL: http://task-service:5001
+      ANALYTICS_SERVICE_URL: http://analytics-service:5002
+    ports: ["3000:3000"]
