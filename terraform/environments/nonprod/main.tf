@@ -41,7 +41,7 @@ module "eks" {
   kubernetes_version = var.kubernetes_version
   admin_cidrs        = var.admin_cidrs
   desired            = 3
-  instance_type      = "t3.medium"
+  instance_type      = "c7i-flex.large"
 }
 
 output "cluster_name" {
