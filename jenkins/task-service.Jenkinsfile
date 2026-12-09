@@ -2,10 +2,17 @@ pipeline {
   agent { label 'taskflow-linux' }
   options { disableConcurrentBuilds(); timestamps(); skipDefaultCheckout(true) }
   environment {
-    SERVICE = 'task-service'
-    REGISTRY = 'REPLACE_REGISTRY'
-    IMAGE = "${REGISTRY}/docker-local/taskflow-${SERVICE}"
-  }
+    SERVICE = 'frontend'
+    AWS_REGION = 'ap-southeast-2'
+
+    AWS_ACCOUNT_ID = "${sh(
+        script: 'aws sts get-caller-identity --query Account --output text',
+        returnStdout: true
+    ).trim()}"
+
+    REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    IMAGE = "${REGISTRY}/taskflow-${task-service}"
+ }
   stages {
     stage('Checkout') { steps { checkout scm } }
     stage('Tests') { steps { dir("src/${SERVICE}") { sh 'python3 -m venv .venv && .venv/bin/pip install -r requirements-test.txt coverage==7.6.12 && .venv/bin/coverage run -m pytest && .venv/bin/coverage xml' } } }
@@ -15,21 +22,56 @@ pipeline {
       sh 'docker build -t "$IMAGE:$GIT_COMMIT" src/$SERVICE'
       sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$GIT_COMMIT"'
     } }
-    stage('Publish') { when { anyOf { branch 'develop'; branch 'release/*'; branch 'hotfix/*' } } steps {
-      withCredentials([usernamePassword(credentialsId: 'jfrog-docker', usernameVariable: 'REG_USER', passwordVariable: 'REG_TOKEN')]) {
+    stage('Publish') {
+    when {
+        anyOf {
+            branch 'develop'
+            branch 'release/*'
+            branch 'hotfix/*'
+        }
+    }
+    steps {
         sh '''#!/usr/bin/env bash
-          set -euo pipefail
-          set +x
-          export DOCKER_CONFIG=$(mktemp -d)
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$REG_TOKEN" | docker login "$REGISTRY" -u "$REG_USER" --password-stdin
-          docker push "$IMAGE:$GIT_COMMIT"
-          docker image inspect "$IMAGE:$GIT_COMMIT" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$IMAGE@sha256:" | head -1 | cut -d@ -f2 > image-digest.txt
-          test -s image-digest.txt
+            set -euo pipefail
+            set +x
+
+            export DOCKER_CONFIG=$(mktemp -d)
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+            aws ecr get-login-password \
+                --region "$AWS_REGION" | \
+                docker login \
+                --username AWS \
+                --password-stdin "$REGISTRY"
+
+            if DIGEST=$(aws ecr describe-images \
+                --repository-name "taskflow-$SERVICE" \
+                --image-ids imageTag="$GIT_COMMIT" \
+                --region "$AWS_REGION" \
+                --query 'imageDetails[0].imageDigest' \
+                --output text 2>/dev/null); then
+
+                printf '%s\\n' "$DIGEST" > image-digest.txt
+
+            else
+
+                docker push "$IMAGE:$GIT_COMMIT"
+
+                aws ecr describe-images \
+                    --repository-name "taskflow-$SERVICE" \
+                    --image-ids imageTag="$GIT_COMMIT" \
+                    --region "$AWS_REGION" \
+                    --query 'imageDetails[0].imageDigest' \
+                    --output text > image-digest.txt
+            fi
+
+            grep -Eq '^sha256:[a-f0-9]{64}$' image-digest.txt
         '''
-      }
-      archiveArtifacts artifacts: 'image-digest.txt', fingerprint: true
-    } }
+
+        archiveArtifacts artifacts: 'image-digest.txt',
+                         fingerprint: true
+    }
+}
     stage('Update Dev GitOps') { when { branch 'develop' } steps {
       withCredentials([usernamePassword(credentialsId: 'gitops-writer', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
         sh '''#!/usr/bin/env bash
