@@ -21,11 +21,11 @@ module "eks" {
   source = "../../modules/eks"
   name = "my-eks-cluster"
   vpc_id = module.network.vpc_id
+  kubernetes_version = var.kubernetes_version
   subnets = module.network.private_subnets
-  version = var.kubernetes_version
   admin_cidrs = var.admin_cidrs
   desired = 3
-  instance_type = "t3.medium"
+  instance_type = "c7i-flex.large"
 }
 output "cluster_name" { value = module.eks.cluster_name }
 output "vpc_id" { value = module.network.vpc_id }
