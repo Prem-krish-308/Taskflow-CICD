@@ -13,3 +13,9 @@ coverage.xml
 backend.hcl
 .gitops-venv/
 gitops/
+
+# TaskFlow Terraform environment configurations
+!terraform/environments/nonprod/terraform.tfvars
+!terraform/environments/nonprod/backend.hcl
+!terraform/environments/prod/terraform.tfvars
+!terraform/environments/prod/backend.hcl
