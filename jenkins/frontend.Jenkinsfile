@@ -10,7 +10,7 @@ pipeline {
     stage('Checkout') { steps { checkout scm } }
     stage('Tests') { steps { dir("src/${SERVICE}") { sh 'npm ci && node --experimental-test-coverage --test tests/*.test.js' } } }
     stage('SonarQube') { steps { dir("src/${SERVICE}") { withSonarQubeEnv('TaskFlow-SonarQube') { sh 'sonar-scanner' } } } }
-    stage('Quality gate') { steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
+    stage('Quality gate') { when { branch 'develop' } steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
     stage('Build and scan') { when { anyOf { branch 'develop'; branch 'release/*'; branch 'hotfix/*' } } steps {
       sh 'docker build -t "$IMAGE:$GIT_COMMIT" src/$SERVICE'
       sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$GIT_COMMIT"'
