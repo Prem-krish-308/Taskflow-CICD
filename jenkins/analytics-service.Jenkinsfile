@@ -2,23 +2,41 @@ pipeline {
   agent { label 'taskflow-linux' }
   options { disableConcurrentBuilds(); timestamps(); skipDefaultCheckout(true) }
   environment {
-    SERVICE = 'frontend'
+    SERVICE = 'analytics-service'
     AWS_REGION = 'ap-southeast-2'
 
     AWS_ACCOUNT_ID = "${sh(script: 'aws sts get-caller-identity --query Account --output text', returnStdout: true).trim()}"
 
     REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-    IMAGE = "${REGISTRY}/taskflow-${analytics-service}"
+    IMAGE = "${REGISTRY}/taskflow-${SERVICE}"
  }
   stages {
     stage('Checkout') { steps { checkout scm } }
     stage('Tests') { steps { dir("src/${SERVICE}") { sh 'python3 -m venv .venv && .venv/bin/pip install -r requirements-test.txt coverage==7.6.12 && .venv/bin/coverage run -m pytest && .venv/bin/coverage xml' } } }
     stage('SonarQube') { steps { dir("src/${SERVICE}") { withSonarQubeEnv('TaskFlow-SonarQube') { sh 'sonar-scanner' } } } }
-    stage('Quality gate') { when { branch 'develop' } steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
-    stage('Build and scan') { when { anyOf { branch 'develop'; branch 'release/*'; branch 'hotfix/*' } } steps {
+    stage('Quality gate') {
+      when {
+        branch 'develop'
+      }
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+    stage('Build and scan') {
+      when {
+        anyOf {
+          branch 'develop'
+          branch 'release/*'
+          branch 'hotfix/*'
+        }
+      }
+      steps {
       sh 'docker build -t "$IMAGE:$GIT_COMMIT" src/$SERVICE'
       sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$GIT_COMMIT"'
-    } }
+      }
+    }
     stage('Publish') {
     when {
         anyOf {
@@ -69,7 +87,11 @@ pipeline {
                          fingerprint: true
     }
 }
-    stage('Update Dev GitOps') { when { branch 'develop' } steps {
+    stage('Update Dev GitOps') {
+      when {
+        branch 'develop'
+      }
+      steps {
       withCredentials([usernamePassword(credentialsId: 'gitops-writer', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
         sh '''#!/usr/bin/env bash
           set -euo pipefail
@@ -88,7 +110,8 @@ pipeline {
           .gitops-venv/bin/python scripts/gitops.py update --service "$SERVICE" --image "$IMAGE" --tag "$GIT_COMMIT" --digest "$(cat image-digest.txt)"
         '''
       }
-    } }
+      }
+    }
   }
   post { always { deleteDir() } }
 }
