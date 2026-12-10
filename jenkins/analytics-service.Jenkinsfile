@@ -5,10 +5,7 @@ pipeline {
     SERVICE = 'frontend'
     AWS_REGION = 'ap-southeast-2'
 
-    AWS_ACCOUNT_ID = "${sh(
-        script: 'aws sts get-caller-identity --query Account --output text',
-        returnStdout: true
-    ).trim()}"
+    AWS_ACCOUNT_ID = "${sh(script: 'aws sts get-caller-identity --query Account --output text', returnStdout: true).trim()}"
 
     REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
     IMAGE = "${REGISTRY}/taskflow-${analytics-service}"
