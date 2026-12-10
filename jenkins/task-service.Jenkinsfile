@@ -42,7 +42,7 @@ pipeline {
       }
       steps {
       sh 'docker build -t "$IMAGE:$IMAGE_TAG" src/$SERVICE'
-      sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$IMAGE_TAG"'
+      sh 'trivy image --cache-dir /var/lib/jenkins/.cache/trivy --timeout 15m --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$IMAGE_TAG"'
       }
     }
     stage('Publish') {
