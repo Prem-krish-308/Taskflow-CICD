@@ -17,8 +17,16 @@ pipeline {
       }
     }
     stage('Tests') { steps { dir("src/${SERVICE}") { sh 'npm ci && node --experimental-test-coverage --test tests/*.test.js' } } }
-    stage('SonarQube') { when { branch 'develop' } steps { dir("src/${SERVICE}") { withSonarQubeEnv('TaskFlow-SonarQube') { sh 'sonar-scanner' } } } }
-    stage('Quality gate') { when { branch 'develop' } steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
+    stage('SonarQube') { 
+      when {
+        branch 'develop'
+      }
+      steps { dir("src/${SERVICE}") { withSonarQubeEnv('TaskFlow-SonarQube') { sh 'sonar-scanner' } } } }
+    stage('Quality gate') { 
+      when {
+        branch 'develop'
+      }
+      steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
     stage('Build and scan') {
       when { anyOf { branch 'develop'; branch 'release/*'; branch 'hotfix/*' } }
       steps {
@@ -72,7 +80,11 @@ pipeline {
         archiveArtifacts artifacts: 'image-digest.txt', fingerprint: true
       }
     }
-    stage('Update Dev GitOps') { when { branch 'develop' } steps {
+    stage('Update Dev GitOps') { 
+      when {
+        branch 'develop'
+      }
+      steps {
       withCredentials([usernamePassword(credentialsId: 'gitops-writer', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
         sh '''#!/usr/bin/env bash
           set -euo pipefail
