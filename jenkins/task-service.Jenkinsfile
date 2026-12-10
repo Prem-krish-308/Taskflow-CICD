@@ -11,7 +11,15 @@ pipeline {
     IMAGE = "${REGISTRY}/taskflow-${SERVICE}"
  }
   stages {
-    stage('Checkout') { steps { checkout scm } }
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script {
+          env.IMAGE_TAG = sh(script: 'git rev-parse --verify HEAD', returnStdout: true).trim()
+        }
+        echo "Image tag: ${env.IMAGE_TAG}"
+      }
+    }
     stage('Tests') { steps { dir("src/${SERVICE}") { sh 'python3 -m venv .venv && .venv/bin/pip install -r requirements-test.txt coverage==7.6.12 && .venv/bin/coverage run -m pytest && .venv/bin/coverage xml' } } }
     stage('SonarQube') { steps { dir("src/${SERVICE}") { withSonarQubeEnv('TaskFlow-SonarQube') { sh 'sonar-scanner' } } } }
     stage('Quality gate') {
@@ -33,8 +41,8 @@ pipeline {
         }
       }
       steps {
-      sh 'docker build -t "$IMAGE:$GIT_COMMIT" src/$SERVICE'
-      sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$GIT_COMMIT"'
+      sh 'docker build -t "$IMAGE:$IMAGE_TAG" src/$SERVICE'
+      sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE:$IMAGE_TAG"'
       }
     }
     stage('Publish') {
@@ -61,7 +69,7 @@ pipeline {
 
             if DIGEST=$(aws ecr describe-images \
                 --repository-name "taskflow-$SERVICE" \
-                --image-ids imageTag="$GIT_COMMIT" \
+                --image-ids imageTag="$IMAGE_TAG" \
                 --region "$AWS_REGION" \
                 --query 'imageDetails[0].imageDigest' \
                 --output text 2>/dev/null); then
@@ -70,11 +78,11 @@ pipeline {
 
             else
 
-                docker push "$IMAGE:$GIT_COMMIT"
+                docker push "$IMAGE:$IMAGE_TAG"
 
                 aws ecr describe-images \
                     --repository-name "taskflow-$SERVICE" \
-                    --image-ids imageTag="$GIT_COMMIT" \
+                    --image-ids imageTag="$IMAGE_TAG" \
                     --region "$AWS_REGION" \
                     --query 'imageDetails[0].imageDigest' \
                     --output text > image-digest.txt
@@ -107,7 +115,7 @@ pipeline {
           git -C gitops config user.email taskflow-jenkins@example.invalid
           python3 -m venv .gitops-venv
           .gitops-venv/bin/pip install -r scripts/requirements.txt
-          .gitops-venv/bin/python scripts/gitops.py update --service "$SERVICE" --image "$IMAGE" --tag "$GIT_COMMIT" --digest "$(cat image-digest.txt)"
+          .gitops-venv/bin/python scripts/gitops.py update --service "$SERVICE" --image "$IMAGE" --tag "$IMAGE_TAG" --digest "$(cat image-digest.txt)"
         '''
       }
       }
