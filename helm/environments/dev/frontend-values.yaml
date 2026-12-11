@@ -1,6 +1,6 @@
 replicaCount: 2
 
 image:
-  tag: "e75ef0302b361942e54307db7850a29243f32d85"
+  tag: "ae89651a5ee16c7e35a6e5d1c85105c9fc832abe"
 ingress:
   enabled: true
