@@ -5,7 +5,7 @@ pipeline {
     string(name: 'VERSION', defaultValue: '', description: 'Release version x.y.z')
     choice(name: 'TARGET', choices: ['qa', 'preprod', 'prod'], description: 'Target environment')
   }
-  environment { RELEASE_APPROVERS = 'REPLACE_APPROVER_IDS' }
+  environment { RELEASE_APPROVERS = 'admin' }
   stages {
     stage('Checkout and validate') {
       steps {

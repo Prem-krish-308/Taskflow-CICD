@@ -5,7 +5,7 @@ pipeline {
     string(name: 'VERSION', defaultValue: '', description: 'Release version x.y.z')
     string(name: 'REVISION', defaultValue: '', description: 'Validated Dev GitOps full SHA')
   }
-  environment { RELEASE_APPROVERS = 'REPLACE_APPROVER_IDS' }
+  environment { RELEASE_APPROVERS = 'admin' }
   stages {
     stage('Checkout and validate') {
       steps {
