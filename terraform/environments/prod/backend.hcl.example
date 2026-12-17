@@ -1,0 +1,6 @@
+# Use your existing production state bucket and key. Do not create a second state for existing infrastructure.
+bucket = "REPLACE_WITH_EXISTING_PROD_STATE_BUCKET"
+key = "taskflow/prod/terraform.tfstate"
+region = "ap-southeast-2"
+encrypt = true
+use_lockfile = true

@@ -19,3 +19,27 @@ gitops/
 !terraform/environments/nonprod/backend.hcl
 !terraform/environments/prod/terraform.tfvars
 !terraform/environments/prod/backend.hcl
+
+# Local-only build reports, credentials, tool state and IDE files
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+**/.terraformrc
+**/terraform.rc
+**/crash.log
+**/crash.*.log
+**/.coverage
+**/.coverage.*
+**/htmlcov/
+**/.scannerwork/
+**/trivy-report.json
+**/image-digest.txt
+**/existing-digest.txt
+**/ecr-error.txt
+.release-venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
