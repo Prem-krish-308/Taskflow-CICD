@@ -1,0 +1,3 @@
+# Match your existing production cluster version and approved admin CIDRs.
+kubernetes_version = "REPLACE_WITH_EXISTING_VERSION"
+admin_cidrs = ["REPLACE_WITH_TRUSTED_ADMIN_IP/32"]

@@ -1,6 +1,0 @@
-replicaCount: 2
-
-image:
-  tag: "ae89651a5ee16c7e35a6e5d1c85105c9fc832abe"
-ingress:
-  enabled: true
